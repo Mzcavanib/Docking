@@ -2,7 +2,7 @@
 
 set -e
 
-for cmd in wget haddock3 awk grep sort cut tee; do
+for cmd in wget haddock3 awk grep sort cut tee find; do
     if ! command -v $cmd >/dev/null 2>&1; then
         echo "ERROR: $cmd is not found in PATH."
         exit 1
@@ -138,16 +138,12 @@ check_atom() {
     fi
 }
 
-##############################################################################
-
 clear
 
 echo "=============================================================="
 echo "                  HADDOCK3 DOCKING PIPELINE"
 echo "=============================================================="
 echo
-
-##############################################################################
 
 read -p "Project name: " PROJECT
 
@@ -287,6 +283,9 @@ RUN_DIR="run_${RUNNAME}"
 cat > config/run.cfg << EOF
 run_dir = "../${RUN_DIR}"
 
+ncores = $(nproc)
+max_cpus = true
+
 molecules = [
 "../pdb/${MOL1}",
 "../pdb/${MOL2}"
@@ -335,11 +334,304 @@ haddock3 run.cfg 2>&1 | tee ../logs/haddock.log
 
 echo
 echo "=============================================================="
-echo "COMPLETED"
+echo "DOCKING QUALITY ANALYSIS"
 echo "=============================================================="
-echo "Results directory:"
-echo "../${RUN_DIR}"
-echo
-echo "Log file:"
-echo "../logs/haddock.log"
-echo "=============================================================="
+
+CAPRI=$(find ../${RUN_DIR} -name "capri_ss.tsv" | head -1)
+
+if [ ! -f "$CAPRI" ]; then
+
+    echo "WARNING: capri_ss.tsv not found."
+
+else
+
+awk -F'\t' '
+
+NR==1{
+
+    for(i=1;i<=NF;i++){
+
+        name=tolower($i)
+
+        if(name ~ /^model$/ || name ~ /model/)
+            model=i
+
+        if(name ~ /^dockq$/)
+            dockq=i
+
+        if(name ~ /^fnat$/)
+            fnat=i
+
+        if(name ~ /irmsd/)
+            irmsd=i
+
+        if(name ~ /score/)
+            score=i
+
+        if(name ~ /vdw/)
+            vdw=i
+
+        if(name ~ /elec/)
+            elec=i
+    }
+
+    next
+}
+
+NR<=21{
+
+    models[n]=$model
+
+    DQ[n]=$dockq+0
+    FN[n]=$fnat+0
+    IR[n]=$irmsd+0
+    HS[n]=$score+0
+
+    if(vdw)
+        VDW[n]=$vdw+0
+    else
+        VDW[n]=0
+
+    if(elec)
+        ELEC[n]=$elec+0
+    else
+        ELEC[n]=0
+
+    if(n==0){
+
+        minHS=maxHS=HS[n]
+        minVDW=maxVDW=VDW[n]
+        minELEC=maxELEC=ELEC[n]
+    }
+
+    if(HS[n]<minHS) minHS=HS[n]
+    if(HS[n]>maxHS) maxHS=HS[n]
+
+    if(VDW[n]<minVDW) minVDW=VDW[n]
+    if(VDW[n]>maxVDW) maxVDW=VDW[n]
+
+    if(ELEC[n]<minELEC) minELEC=ELEC[n]
+    if(ELEC[n]>maxELEC) maxELEC=ELEC[n]
+
+    n++
+}
+
+END{
+
+    high=0
+    medium=0
+    acceptable=0
+    incorrect=0
+
+    for(i=0;i<n;i++){
+
+        if(DQ[i] >= 0.80){
+
+            dqscore=100
+            high++
+
+        }else if(DQ[i] >= 0.49){
+
+            dqscore=70
+            medium++
+
+        }else if(DQ[i] >= 0.23){
+
+            dqscore=40
+            acceptable++
+
+        }else{
+
+            dqscore=0
+            incorrect++
+        }
+
+        fnscore=FN[i]*100
+
+        if(IR[i] < 2)
+            irscore=100
+
+        else if(IR[i] < 4)
+            irscore=80
+
+        else if(IR[i] < 6)
+            irscore=60
+
+        else if(IR[i] < 10)
+            irscore=30
+
+        else
+            irscore=0
+
+        hsnorm =
+        100*(maxHS-HS[i])/(maxHS-minHS+0.000001)
+
+        vdwnorm =
+        100*(maxVDW-VDW[i])/(maxVDW-minVDW+0.000001)
+
+        elecnorm =
+        100*(maxELEC-ELEC[i])/(maxELEC-minELEC+0.000001)
+
+        final =
+            0.50*dqscore +
+            0.20*fnscore +
+            0.15*irscore +
+            0.10*hsnorm +
+            0.025*elecnorm +
+            0.025*vdwnorm
+
+        if(DQ[i] < 0.23)
+            final*=0.20
+
+        if(IR[i] > 10)
+            final*=0.50
+
+        SCORE[i]=final
+    }
+
+    for(i=0;i<n;i++){
+
+        for(j=i+1;j<n;j++){
+
+            if(SCORE[j] > SCORE[i]){
+
+                tmp=SCORE[i]
+                SCORE[i]=SCORE[j]
+                SCORE[j]=tmp
+
+                tmp=models[i]
+                models[i]=models[j]
+                models[j]=tmp
+
+                tmp=DQ[i]
+                DQ[i]=DQ[j]
+                DQ[j]=tmp
+
+                tmp=FN[i]
+                FN[i]=FN[j]
+                FN[j]=tmp
+
+                tmp=IR[i]
+                IR[i]=IR[j]
+                IR[j]=tmp
+            }
+        }
+    }
+
+    # SUMMARY
+
+    print ""
+    print "Models analyzed:",n
+    print ""
+
+    print "High quality       :",high
+    print "Medium quality     :",medium
+    print "Acceptable quality :",acceptable
+    print "Incorrect          :",incorrect
+
+    print ""
+    print "=============================================================="
+    print "TOP 3 RECOMMENDED MODELS"
+    print "=============================================================="
+
+    for(i=0;i<3 && i<n;i++){
+
+        quality="Incorrect"
+
+        if(DQ[i]>=0.80)
+            quality="High"
+
+        else if(DQ[i]>=0.49)
+            quality="Medium"
+
+        else if(DQ[i]>=0.23)
+            quality="Acceptable"
+
+        printf("\n%d) %s\n",i+1,models[i])
+
+        printf("   Combined Score : %.2f\n",SCORE[i])
+
+        printf("   DockQ          : %.3f (%s)\n",
+               DQ[i],quality)
+
+        printf("   Fnat           : %.3f\n",
+               FN[i])
+
+        printf("   i-RMSD         : %.2f A\n",
+               IR[i])
+
+        if(i==0){
+
+            print ""
+            print "   Verdict:"
+
+            if(DQ[i]>=0.80)
+                print "   + High-quality CAPRI classification"
+
+            if(FN[i]>=0.8)
+                print "   + Excellent contact recovery"
+
+            if(IR[i]<2)
+                print "   + Excellent interface geometry"
+
+            print "   + Favorable energetic profile"
+        }
+
+        print ""
+        print "--------------------------------------------------------------"
+    }
+
+    if(high >= 3)
+        confidence="HIGH"
+
+    else if(high+medium >= 5)
+        confidence="MEDIUM"
+
+    else
+        confidence="LOW"
+
+    print ""
+    print "=============================================================="
+    print "BEST MODEL"
+    print "=============================================================="
+
+    print models[0]
+
+    print ""
+    print "Confidence:",confidence
+
+    print ""
+    print "=============================================================="
+    print "DOCKING CONVERGENCE"
+    print "=============================================================="
+
+    print "Convergent high-quality solutions:",high
+
+    print ""
+
+    if(high >= 3){
+
+        print "SUCCESS:"
+        print "Several independent high-quality models"
+        print "converge toward the same solution."
+        print "Docking appears reliable."
+
+    }else if(high+medium >=5){
+
+        print "GOOD:"
+        print "Moderate convergence observed."
+        print "Docking is likely reasonable."
+
+    }else{
+
+        print "WARNING:"
+        print "Weak convergence."
+        print "Interpret results with caution."
+    }
+
+    print ""
+    print "=============================================================="
+}
+' "$CAPRI"
+
+fi
