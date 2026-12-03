@@ -138,88 +138,6 @@ check_atom() {
     fi
 }
 
-generate_metal_restraints() {
-
-    local PDBFILE=$1
-    local OUTFILE=$2
-
-    echo
-    echo "Searching for metal coordination sites in ${PDBFILE}..."
-
-    awk '
-    BEGIN{
-        cutoff=2.6
-    }
-
-    /^HETATM/{
-
-        atom=substr($0,13,4)
-        gsub(/ /,"",atom)
-
-        if(atom=="ZN" || atom=="FE" || atom=="MG" || atom=="MN" ||
-           atom=="CA" || atom=="CU" || atom=="CO" || atom=="NI"){
-
-            nmet++
-
-            MNAME[nmet]=atom
-            MCHAIN[nmet]=substr($0,22,1)
-            MRES[nmet]=int(substr($0,23,4))
-
-            MX[nmet]=substr($0,31,8)+0
-            MY[nmet]=substr($0,39,8)+0
-            MZ[nmet]=substr($0,47,8)+0
-        }
-    }
-
-    /^ATOM/{
-
-        atom=substr($0,13,4)
-        gsub(/ /,"",atom)
-
-        keep=0
-
-        if(atom=="NE2") keep=1
-        if(atom=="ND1") keep=1
-        if(atom=="OD1") keep=1
-        if(atom=="OD2") keep=1
-        if(atom=="OE1") keep=1
-        if(atom=="OE2") keep=1
-        if(atom=="SG")  keep=1
-        if(atom=="OH")  keep=1
-
-        if(!keep)
-            next
-
-        chain=substr($0,22,1)
-        resid=int(substr($0,23,4))
-
-        ax=substr($0,31,8)+0
-        ay=substr($0,39,8)+0
-        az=substr($0,47,8)+0
-
-        for(i=1;i<=nmet;i++){
-
-            dx=ax-MX[i]
-            dy=ay-MY[i]
-            dz=az-MZ[i]
-
-            d=sqrt(dx*dx+dy*dy+dz*dz)
-
-            if(d<=cutoff){
-
-                printf("assign (segid %s and resid %d and name %s)\n", MCHAIN[i], MRES[i], MNAME[i]) >> OUT
-
-                printf("       (segid %s and resid %d and name %s)\n", chain, resid, atom) >> OUT
-
-                printf("       %.2f 0.05 0.05\n\n", d) >> OUT
-
-                printf("Detected coordination: %s %d -> %s %d %s (%.2f A)\n", MNAME[i], MRES[i], chain, resid, atom, d) > "/dev/stderr"
-            }
-        }
-    }
-    ' OUT="$OUTFILE" "$PDBFILE"
-}
-
 clear
 
 echo "=============================================================="
@@ -356,30 +274,6 @@ assign (segid ${CHAINA} and resid ${RESA} and name ${ATOMA})
 EOF
 
 done
-
-echo
-read -p "Generate automatic metal coordination restraints (y/n)? " AUTO_METAL
-
-if [[ "$AUTO_METAL" =~ ^[Yy]$ ]]; then
-
-    echo
-    echo "=============================================================="
-    echo "AUTOMATIC METAL COORDINATION DETECTION"
-    echo "=============================================================="
-
-    if [ -f "pdb/${MOL1}" ]; then
-        generate_metal_restraints "pdb/${MOL1}" "$TBLFILE"
-    fi
-
-    if [ -f "pdb/${MOL2}" ]; then
-        generate_metal_restraints "pdb/${MOL2}" "$TBLFILE"
-    fi
-
-    echo
-    echo "Metal coordination restraints added to:"
-    echo "$TBLFILE"
-
-fi
 
 echo
 read -p "Run name: " RUNNAME
