@@ -380,7 +380,7 @@ NR==1{
 
 NR<=21{
 
-    models[n]=$model
+    models[n] = $model
 
     DQ[n]=$dockq+0
     FN[n]=$fnat+0
@@ -463,22 +463,13 @@ END{
         else
             irscore=0
 
-        hsnorm =
-        100*(maxHS-HS[i])/(maxHS-minHS+0.000001)
+        hsnorm = 100*(maxHS-HS[i])/(maxHS-minHS+0.000001)
 
-        vdwnorm =
-        100*(maxVDW-VDW[i])/(maxVDW-minVDW+0.000001)
+        vdwnorm = 100*(maxVDW-VDW[i])/(maxVDW-minVDW+0.000001)
 
-        elecnorm =
-        100*(maxELEC-ELEC[i])/(maxELEC-minELEC+0.000001)
+        elecnorm = 100*(maxELEC-ELEC[i])/(maxELEC-minELEC+0.000001)
 
-        final =
-            0.50*dqscore +
-            0.20*fnscore +
-            0.15*irscore +
-            0.10*hsnorm +
-            0.025*elecnorm +
-            0.025*vdwnorm
+        final = 0.50*dqscore + 0.20*fnscore + 0.15*irscore + 0.10*hsnorm + 0.025*elecnorm + 0.025*vdwnorm
 
         if(DQ[i] < 0.23)
             final*=0.20
