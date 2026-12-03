@@ -12,6 +12,7 @@ The pipeline was designed to simplify HADDOCK3 usage while providing a robust co
 - Support for both homodimer and heterodimer docking.
 - Automatic chain extraction and renaming for homodimer generation.
 - Interactive generation of AIR restraint (`.tbl`) files.
+- Automatic generation of metal restraint (`.tbl`) files for metalloproteins.
 - Validation of residues and atoms before restraint construction.
 - Automatic HADDOCK3 configuration generation.
 - Multi-core execution support.
