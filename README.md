@@ -315,8 +315,6 @@ This approach provides a more robust and biologically meaningful model selection
 
 ---
 
-# Citation
-
 # References
 
 If you use this pipeline in your research, please cite the original HADDOCK3 software and the CAPRI/DockQ methodology used for model quality assessment.
@@ -345,8 +343,6 @@ Basu, S., & Wallner, B. (2016).
 DOI: https://doi.org/10.1371/journal.pone.0161879
 【3-d6eb59】【4-503bb2】
 
-This work introduced DockQ, a continuous quality metric derived from the CAPRI evaluation criteria (Fnat, i-RMSD, and LRMSD), providing a quantitative framework for assessing protein-protein docking models. 【3-d6eb59】【5-3b023b】
-
 ---
 
 ## CAPRI Initiative
@@ -358,5 +354,3 @@ Janin, J., Henrick, K., Moult, J., Eyck, L. T., Sternberg, M. J. E., Vajda, S., 
 *Proteins: Structure, Function, and Bioinformatics*, 52(1), 2-9.
 
 DOI: https://doi.org/10.1002/prot.10381
-
-This publication established the CAPRI community-wide framework for evaluating protein-protein docking predictions using criteria such as Fnat, i-RMSD, and LRMSD.
