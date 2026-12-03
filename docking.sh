@@ -402,6 +402,10 @@ molecules = [
 [rigidbody]
 ambig_fname = "../${TBLFILE}"
 
+[flexref]
+
+[emref]
+
 [caprieval]
 EOF
 
@@ -434,6 +438,22 @@ echo
 echo "Starting HADDOCK3..."
 echo
 
+if [ -d "../${RUN_DIR}" ]; then
+
+    echo
+    echo "WARNING: ${RUN_DIR} already exists."
+
+    read -p "Delete existing run directory (y/n)? " DELRUN
+
+    if [[ "$DELRUN" =~ ^[Yy]$ ]]; then
+        rm -rf "../${RUN_DIR}"
+    else
+        echo "Aborted."
+        exit 1
+    fi
+
+fi
+
 cd config
 
 haddock3 run.cfg 2>&1 | tee ../logs/haddock.log
@@ -443,7 +463,7 @@ echo "=============================================================="
 echo "DOCKING QUALITY ANALYSIS"
 echo "=============================================================="
 
-CAPRI=$(find ../${RUN_DIR} -name "capri_ss.tsv" | head -1)
+CAPRI=$(find ../${RUN_DIR} -name "capri_ss.tsv" | sort | tail -1)
 
 if [ ! -f "$CAPRI" ]; then
 
@@ -484,9 +504,19 @@ NR==1{
     next
 }
 
-NR<=21{
 
-    models[n] = $model
+if(model==0){
+    print "ERROR: model column not found"
+    exit 1
+}
+
+NR>2 && NR<=22{
+
+    tmpmodel=$1
+
+    sub(/^.*\//,"",tmpmodel)
+
+    models[n]=tmpmodel
 
     DQ[n]=$dockq+0
     FN[n]=$fnat+0
