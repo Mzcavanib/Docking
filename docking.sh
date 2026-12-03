@@ -296,10 +296,6 @@ molecules = [
 [rigidbody]
 ambig_fname = "../${TBLFILE}"
 
-[flexref]
-
-[emref]
-
 [caprieval]
 EOF
 
