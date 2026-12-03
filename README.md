@@ -328,7 +328,6 @@ Giulini, M., Reys, V., Teixeira, J. M. C., Jiménez-García, B., Vargas Honorato
 *Journal of Chemical Information and Modeling*, 65(13), 7315-7324.
 
 DOI: https://doi.org/10.1021/acs.jcim.5c00969
-【1-bdb073】【2-eb209b】
 
 ---
 
@@ -341,7 +340,6 @@ Basu, S., & Wallner, B. (2016).
 *PLOS ONE*, 11(8), e0161879.
 
 DOI: https://doi.org/10.1371/journal.pone.0161879
-【3-d6eb59】【4-503bb2】
 
 ---
 
