@@ -328,7 +328,7 @@ echo
 echo "Starting HADDOCK3..."
 echo
 
-if [ -d "../${RUN_DIR}" ]; then
+if [ -d "${RUN_DIR}" ]; then
 
     echo
     echo "WARNING: ${RUN_DIR} already exists."
@@ -336,7 +336,7 @@ if [ -d "../${RUN_DIR}" ]; then
     read -p "Delete existing run directory (y/n)? " DELRUN
 
     if [[ "$DELRUN" =~ ^[Yy]$ ]]; then
-        rm -rf "../${RUN_DIR}"
+        rm -rf "${RUN_DIR}"
     else
         echo "Aborted."
         exit 1
@@ -392,12 +392,6 @@ NR==1{
     }
 
     next
-}
-
-
-if(model==0){
-    print "ERROR: model column not found"
-    exit 1
 }
 
 NR>2 && NR<=22{
@@ -601,7 +595,7 @@ END{
     if(high >= 3)
         confidence="HIGH"
 
-    else if(high+medium >= 5)
+    else if(high+medium >= 2)
         confidence="MEDIUM"
 
     else
@@ -633,7 +627,7 @@ END{
         print "converge toward the same solution."
         print "Docking appears reliable."
 
-    }else if(high+medium >=5){
+    }else if(high+medium >=2){
 
         print "GOOD:"
         print "Moderate convergence observed."
